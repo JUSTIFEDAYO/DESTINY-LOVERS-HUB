@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DESTINY-LOVERS HUB — Chat & Call</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, query, orderBy, onSnapshot,
+    doc, setDoc, getDoc, getDocs, updateDoc, serverTimestamp, where, limit
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import {
+    getStorage, ref, uploadBytes, getDownloadURL
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+  // ── CONFIGURATION ──────────────────────────────────────────
+  // Replace this with YOUR Firebase config from console.firebase.google.com
+  const firebaseConfig = { 
+    
+    apiKey: "AIzaSyCzYStjeVYuJG9YahyTWjDYr5mlBfCuZx0",
+    authDomain: "destiny-lovers-hub.firebaseapp.com",
+    projectId: "destiny-lovers-hub",
+    storageBucket: "destiny-lovers-hub.firebasestorage.app",
+    messagingSenderId: "259039949982",
+    appId: "1:259039949982:web:670caa29fa3e00f111378f"
+  };
+  // ───────────────────────────────────────────────────────────
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // Expose to window for use in non-module scripts
+  window._firebase = { auth, db, storage, serverTimestamp,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile,
+    collection, addDoc, query, orderBy, onSnapshot,
+    doc, setDoc, getDoc, getDocs, updateDoc, where, limit, ref, uploadBytes, getDownloadURL
+  };
+  window._firebaseReady = true;
+  document.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+:root {
+  --bg: #0c0d0f;
+  --surface: #141519;
+  --card: #1a1b21;
+  --card2: #1f2028;
+  --border: #2a2b35;
+  --border2: #333440;
+  --text: #e8e9f0;
+  --text2: #9899a8;
+  --text3: #5a5b6a;
+  --accent: #4f7cff;
+  --accent-dim: rgba(79,124,255,0.12);
+  --accent-hover: #6b93ff;
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Geist', sans-serif;
+  font-size: 14px;
+}
+
+/* ── AUTH SCREEN ── */
+#authScreen {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse at 30% 20%, rgba(79,124,255,0.08) 0%, transparent 60%),
+                    radial-gradient(ellipse at 70% 80%, rgba(79,124,255,0.05) 0%, transparent 60%);
+}
+
+.auth-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: var(--shadow);
+}
+
+.auth-logo {
+  font-family: 'Instrument Serif', serif;
+  font-size: 2rem;
+  font-style: italic;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+.auth-logo span { color: var(--accent); }
+.auth-tagline { font-size: 0.78rem; color: var(--text3); margin-bottom: 2rem; }
+
+.auth-tabs {
+  display: flex;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 1.5rem;
+}
+.auth-tab {
+  flex: 1; border: none; background: none;
+  color: var(--text2); font-family: 'Geist', sans-serif;
+  font-size: 0.82rem; font-weight: 500;
+  padding: 0.55rem; border-radius: 6px; cursor: pointer;
+  transition: all 0.15s;
+}
+.auth-tab.active { background: var(--card2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; font-size: 0.72rem; font-weight: 500; color: var(--text2); margin-bottom: 0.4rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.form-input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Geist', sans-serif; font-size: 0.9rem;
+  padding: 0.7rem 1rem; outline: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--text3); }
+
+.btn-full {
+  width: 100%; background: var(--accent); border: none; border-radius: var(--radius-sm);
+  color: white; font-family: 'Geist', sans-serif; font-size: 0.9rem; font-weight: 600;
+  padding: 0.8rem; cursor: pointer; transition: all 0.15s; margin-top: 0.5rem;
+}
+.btn-full:hover { background: var(--accent-hover); }
+.btn-full:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.auth-error { font-size: 0.78rem; color: var(--red); margin-top: 0.8rem; text-align: center; }
+
+/* ── SETUP BANNER ── */
+#setupBanner {
+  background: linear-gradient(135deg, #1a1f35, #1a1b21);
+  border: 1px solid #2a3050;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.8;
+  display: none;
+}
+#setupBanner h3 { color: var(--accent); margin-bottom: 0.5rem; font-size: 0.9rem; }
+#setupBanner code {
+  background: var(--surface); padding: 0.1rem 0.4rem;
+  border-radius: 4px; font-size: 0.78rem; color: #a78bfa;
+}
+
+/* ── MAIN APP ── */
+#appScreen {
+  display: none;
+  height: 100vh;
+  flex-direction: column;
+}
+#appScreen.visible { display: flex; }
+
+/* ── LAYOUT ── */
+.app-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 280px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sidebar-header {
+  padding: 1.2rem 1rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--text);
+  margin-bottom: 0.8rem;
+}
+.sidebar-brand span { color: var(--accent); }
+
+.search-wrap { position: relative; }
+.search-input {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-family: 'Geist', sans-serif;
+  font-size: 0.82rem; padding: 0.55rem 0.8rem 0.55rem 2.2rem; outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--border2); }
+.search-input::placeholder { color: var(--text3); }
+.search-icon { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--text3); }
+
+.sidebar-section {
+  padding: 0.6rem 1rem 0.2rem;
+  font-size: 0.65rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text3);
+}
+
+.user-list {
+  flex: 1; overflow-y: auto; padding: 0.3rem 0.5rem;
+}
+.user-list::-webkit-scrollbar { width: 3px; }
+.user-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.user-item {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.6rem 0.7rem; border-radius: 10px;
+  cursor: pointer; transition: background 0.1s;
+  position: relative;
+}
+.user-item:hover { background: var(--card); }
+.user-item.active { background: var(--accent-dim); }
+
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 0.85rem;
+  flex-shrink: 0; position: relative;
+}
+.avatar-status {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.status-online { background: var(--green); }
+.status-away { background: var(--yellow); }
+.status-offline { background: var(--text3); }
+
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-preview { font-size: 0.72rem; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.unread-badge {
+  background: var(--accent); color: white;
+  font-size: 0.65rem; font-weight: 700;
+  padding: 0.1rem 0.45rem; border-radius: 100px;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0.7rem;
+}
+.my-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.8rem; }
+.my-name { font-size: 0.82rem; font-weight: 500; flex: 1; }
+.my-status { font-size: 0.7rem; color: var(--green); }
+.btn-icon {
+  background: none; border: none; color: var(--text3);
+  cursor: pointer; padding: 0.3rem; border-radius: 6px;
+  font-size: 1rem; transition: all 0.15s; line-height: 1;
+}
+.btn-icon:hover { background: var(--card); color: var(--text); }
+
+/* ── CHAT AREA ── */
+.chat-area {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+}
+
+.chat-header {
+  padding: 0.9rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 1rem;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.chat-header-info { flex: 1; }
+.chat-header-name { font-size: 0.95rem; font-weight: 600; }
+.chat-header-status { font-size: 0.72rem; color: var(--text3); }
+
+.chat-header-actions { display: flex; gap: 0.4rem; }
+.call-btn {
+  background: none; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text2); font-size: 1rem; padding: 0.5rem 0.8rem;
+  cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 0.4rem;
+  font-family: 'Geist', sans-serif; font-size: 0.78rem; font-weight: 500;
+}
+.call-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.call-btn.video { }
+
+/* ── MESSAGES ── */
+.messages {
+  flex: 1; overflow-y: auto; padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.msg-day-divider {
+  text-align: center; font-size: 0.68rem; color: var(--text3);
+  position: relative; margin: 0.5rem 0;
+}
+.msg-day-divider::before, .msg-day-divider::after {
+  content: ''; position: absolute; top: 50%;
+  width: 40%; height: 1px; background: var(--border);
+}
+.msg-day-divider::before { left: 0; }
+.msg-day-divider::after { right: 0; }
+
+.msg-group { display: flex; flex-direction: column; gap: 2px; margin: 0.3rem 0; }
+.msg-group.mine { align-items: flex-end; }
+.msg-group.theirs { align-items: flex-start; }
+
+.msg-sender-name { font-size: 0.68rem; color: var(--text3); padding: 0 0.8rem; margin-bottom: 2px; }
+
+.msg-bubble {
+  max-width: 68%; padding: 0.6rem 0.9rem;
+  border-radius: 14px; font-size: 0.88rem; line-height: 1.5;
+  word-break: break-word; position: relative;
+}
+.msg-group.mine .msg-bubble {
+  background: var(--accent); color: white;
+  border-bottom-right-radius: 4px;
+}
+.msg-group.theirs .msg-bubble {
+  background: var(--card2); color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+.msg-bubble.first-mine { border-top-right-radius: 14px; }
+.msg-bubble.first-theirs { border-top-left-radius: 14px; }
+
+.msg-time {
+  font-size: 0.62rem; color: var(--text3);
+  padding: 0 0.8rem; margin-top: 1px;
+}
+.msg-group.mine .msg-time { text-align: right; }
+
+/* File message */
+.file-msg {
+  display: flex; align-items: center; gap: 0.7rem;
+  background: rgba(255,255,255,0.08); border-radius: 8px;
+  padding: 0.6rem 0.8rem; cursor: pointer; text-decoration: none;
+  color: inherit;
+}
+.file-icon { font-size: 1.4rem; }
+.file-name { font-size: 0.8rem; font-weight: 500; }
+.file-size { font-size: 0.68rem; color: rgba(255,255,255,0.6); }
+
+/* Image message */
+.img-msg { max-width: 200px; border-radius: 8px; display: block; cursor: pointer; }
+
+/* ── INPUT AREA ── */
+.input-area {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.input-row {
+  display: flex; align-items: flex-end; gap: 0.6rem;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 0.5rem 0.5rem 0.5rem 1rem;
+  transition: border-color 0.15s;
+}
+.input-row:focus-within { border-color: var(--border2); }
+
+.msg-textarea {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: 'Geist', sans-serif; font-size: 0.9rem;
+  resize: none; max-height: 120px; min-height: 24px; line-height: 1.5;
+  padding: 0.2rem 0;
+}
+.msg-textarea::placeholder { color: var(--text3); }
+
+.input-actions { display: flex; align-items: center; gap: 0.2rem; }
+.send-btn {
+  background: var(--accent); border: none; border-radius: 8px;
+  color: white; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.9rem; transition: background 0.15s;
+  flex-shrink: 0;
+}
+.send-btn:hover { background: var(--accent-hover); }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── EMPTY STATE ── */
+.empty-chat {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0.8rem; color: var(--text3);
+}
+.empty-icon { font-size: 3rem; opacity: 0.3; }
+.empty-title { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 1.3rem; color: var(--text2); }
+.empty-sub { font-size: 0.8rem; text-align: center; max-width: 260px; line-height: 1.6; }
+
+/* ── CALL MODAL ── */
+.call-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  display: none; align-items: center; justify-content: center;
+  z-index: 1000; backdrop-filter: blur(8px);
+}
+.call-overlay.show { display: flex; }
+
+.call-modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2.5rem;
+  width: 340px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  animation: scaleIn 0.2s ease;
+}
+@keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.call-avatar-lg {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; font-weight: 700;
+  margin: 0 auto 1rem;
+  animation: callPulse 2s ease-in-out infinite;
+}
+@keyframes callPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(79,124,255,0.4); }
+  50% { box-shadow: 0 0 0 16px rgba(79,124,255,0); }
+}
+
+.call-name { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.3rem; }
+.call-status { font-size: 0.82rem; color: var(--text3); margin-bottom: 2rem; }
+.call-timer { font-size: 0.9rem; color: var(--accent); font-weight: 500; }
+
+.call-actions { display: flex; justify-content: center; gap: 1.5rem; }
+.call-action-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; cursor: pointer; transition: all 0.15s;
+}
+.call-action-btn.end { background: var(--red); color: white; }
+.call-action-btn.end:hover { background: #dc2626; }
+.call-action-btn.accept { background: var(--green); color: white; }
+.call-action-btn.accept:hover { background: #16a34a; }
+.call-action-btn.mute { background: var(--card2); color: var(--text); }
+.call-action-btn.mute:hover { background: var(--border); }
+.call-action-btn.muted { background: var(--red); color: white; }
+
+/* Video call */
+.video-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;
+  margin-bottom: 1.5rem;
+}
+.video-wrap { background: #0a0a0a; border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; position: relative; }
+.video-wrap video { width: 100%; height: 100%; object-fit: cover; }
+.video-label {
+  position: absolute; bottom: 0.5rem; left: 0.5rem;
+  background: rgba(0,0,0,0.6); font-size: 0.68rem;
+  padding: 0.2rem 0.5rem; border-radius: 4px;
+}
+
+/* ── INCOMING CALL ── */
+.incoming-banner {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.2rem;
+  box-shadow: var(--shadow); z-index: 999; display: none;
+  animation: slideUp 0.3s ease;
+  min-width: 280px;
+}
+.incoming-banner.show { display: block; }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.incoming-header { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.8rem; }
+.incoming-title { font-size: 0.75rem; color: var(--text3); }
+.incoming-name { font-size: 0.9rem; font-weight: 600; }
+.incoming-actions { display: flex; gap: 0.5rem; }
+.btn-sm {
+  flex: 1; border: none; border-radius: 8px;
+  font-family: 'Geist', sans-serif; font-size: 0.8rem; font-weight: 600;
+  padding: 0.55rem; cursor: pointer; transition: all 0.15s;
+}
+.btn-accept { background: var(--green); color: white; }
+.btn-accept:hover { background: #16a34a; }
+.btn-decline { background: var(--card2); color: var(--text2); border: 1px solid var(--border); }
+.btn-decline:hover { background: var(--red); color: white; border-color: var(--red); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+  background: var(--card2); border: 1px solid var(--border);
+  color: var(--text); font-size: 0.82rem; padding: 0.6rem 1.2rem;
+  border-radius: 100px; z-index: 2000; opacity: 0;
+  transition: opacity 0.3s; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .sidebar { width: 60px; }
+  .sidebar-brand, .user-name, .user-preview, .sidebar-section,
+  .my-name, .sidebar-header .search-wrap { display: none; }
+  .user-item { justify-content: center; padding: 0.6rem; }
+  .sidebar-footer { justify-content: center; padding: 0.8rem 0.5rem; }
+  .call-modal { width: 90vw; padding: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── AUTH SCREEN ── -->
+<div id="authScreen">
+  <div>
+    <div id="setupBanner">
+      <h3>⚙ Firebase Setup Required</h3>
+      Open this file in a text editor and replace <code>YOUR_API_KEY</code>, <code>YOUR_PROJECT_ID</code> etc. with your Firebase project credentials.<br>
+      Get them free at <strong>console.firebase.google.com</strong> → Create project → Web app → Copy config.<br>
+      Also enable <strong>Authentication</strong> (Email/Password), <strong>Firestore</strong>, and <strong>Storage</strong> in the Firebase console.
+    </div>
+    <div class="auth-card">
+      <div class="auth-logo">DESTINY-LOVERS<span>.</span></div>
+      <div class="auth-tagline">Chat & call with anyone, anywhere</div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <div id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="loginEmail" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn-full" onclick="doLogin()">Sign In</button>
+      </div>
+
+      <div id="registerForm" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Display Name</label>
+          <input class="form-input" type="text" id="regName" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="regEmail" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" id="regPassword" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doRegister()">
+        </div>
+        <button class="btn-full" onclick="doRegister()">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="appScreen">
+  <div class="app-layout">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">DESTINY-LOVERS<span>.</span></div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" type="text" placeholder="Search or start chat..." id="searchInput" oninput="searchUsers()">
+        </div>
+      </div>
+
+      <div class="sidebar-section">Direct Messages</div>
+      <div class="user-list" id="userList">
+        <div style="padding:1rem; font-size:0.78rem; color:var(--text3); text-align:center;">Loading users…</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="my-avatar" id="myAvatar"></div>
+        <div style="flex:1; min-width:0;">
+          <div class="my-name" id="myName"></div>
+          <div class="my-status">● Online</div>
+        </div>
+        <button class="btn-icon" onclick="doSignOut()" title="Sign out">↪</button>
+      </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="chat-area" id="chatArea">
+      <div class="empty-chat">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">Welcome to DESTINY-LOVERS</div>
+        <div class="empty-sub">Select a user from the sidebar to start chatting or make a call.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── INCOMING CALL BANNER ── -->
+<div class="incoming-banner" id="incomingBanner">
+  <div class="incoming-header">
+    <div class="avatar" id="incomingAvatar" style="width:38px;height:38px;font-size:1rem;font-weight:600;"></div>
+    <div>
+      <div class="incoming-title" id="incomingType">Incoming voice call</div>
+      <div class="incoming-name" id="incomingName"></div>
+    </div>
+  </div>
+  <div class="incoming-actions">
+    <button class="btn-sm btn-decline" onclick="declineCall()">✕ Decline</button>
+    <button class="btn-sm btn-accept" onclick="acceptCall()">✓ Accept</button>
+  </div>
+</div>
+
+<!-- ── CALL MODAL ── -->
+<div class="call-overlay" id="callOverlay">
+  <div class="call-modal" id="callModal">
+    <!-- Filled dynamically -->
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Wait for Firebase ─────────────────────────────────────
+let FB = null;
+let currentUser = null;
+let currentChat = null;
+let chatUnsubscribe = null;
+let usersUnsubscribe = null;
+let allUsers = [];
+let localStream = null;
+let peerConnection = null;
+let callDoc = null;
+let callTimer = null;
+let callSeconds = 0;
+let isMuted = false;
+let pendingCall = null;
+
+const COLORS = ['#4f7cff','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899'];
+const getColor = (name) => COLORS[(name?.charCodeAt(0) || 0) % COLORS.length];
+const getInitials = (name) => (name || '?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+
+function makeChatId(uid1, uid2) {
+  return [uid1, uid2].sort().join('_');
+}
+
+document.addEventListener('firebase-ready', () => {
+  FB = window._firebase;
+  init();
+});
+
+// Check if Firebase is configured
+setTimeout(() => {
+  if (!window._firebaseReady) {
+    document.getElementById('setupBanner').style.display = 'block';
+  }
+}, 2000);
+
+// ── Init ─────────────────────────────────────────────────
+function init() {
+  FB.onAuthStateChanged(FB.auth, async (user) => {
+    if (user) {
+      currentUser = user;
+      showApp();
+      await setOnline(true);
+      loadUsers();
+      listenForCalls();
+    } else {
+      showAuth();
+    }
+  });
+}
+
+async function setOnline(online) {
+  if (!currentUser) return;
+  try {
+    await FB.setDoc(FB.doc(FB.db, 'users', currentUser.uid), {
+      uid: currentUser.uid,
+      name: currentUser.displayName || currentUser.email.split('@')[0],
+      email: currentUser.email,
+      online: online,
+      lastSeen: FB.serverTimestamp()
+    }, { merge: true });
+  } catch(e) {}
+}
+
+window.addEventListener('beforeunload', () => setOnline(false));
+
+// ── Auth ─────────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0) === (tab==='login')));
+  document.getElementById('loginForm').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('authError').textContent = '';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  if (!email || !pass) return;
+  try {
+    document.querySelector('#loginForm .btn-full').disabled = true;
+    await FB.signInWithEmailAndPassword(FB.auth, email, pass);
+  } catch(e) {
+    document.getElementById('authError').textContent = e.message.replace('Firebase: ','');
+    document.querySelector('#loginForm .btn-full').disabled = false;
+  }
+}
+
+async function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPassword').value;
+  if (!name || !email || !pass) { document.getElementById('authError').textContent = 'Please fill all fields.'; return; }
+  try {
+    document.querySelector('#registerForm .btn-full').disabled = true;
+    const cred = await FB.createUserWithEmailAndPassword(FB.auth, email, pass);
+    await FB.updateProfile(cred.user, { displayName: name });
+    currentUser = cred.user;
+  } catch(e) {
+    document.getElementById('authError').textContent = e.message.replace('Firebase: ','');
+    document.querySelector('#registerForm .btn-full').disabled = false;
+  }
+}
+
+async function doSignOut() {
+  await setOnline(false);
+  await FB.signOut(FB.auth);
+}
+
+// ── Show/Hide ─────────────────────────────────────────────
+function showAuth() {
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('appScreen').classList.remove('visible');
+}
+function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appScreen').classList.add('visible');
+  const name = currentUser.displayName || currentUser.email.split('@')[0];
+  document.getElementById('myName').textContent = name;
+  const av = document.getElementById('myAvatar');
+  av.textContent = getInitials(name);
+  av.style.background = getColor(name);
+  av.style.color = 'white';
+}
+
+// ── Users ────────────────────────────────────────────────
+function loadUsers() {
+  const q = FB.query(FB.collection(FB.db, 'users'), FB.orderBy('name'));
+  usersUnsubscribe = FB.onSnapshot(q, snap => {
+    allUsers = snap.docs.map(d => d.data()).filter(u => u.uid !== currentUser.uid);
+    renderUserList(allUsers);
+  });
+}
+
+function renderUserList(users) {
+  const list = document.getElementById('userList');
+  if (!users.length) {
+    list.innerHTML = '<div style="padding:1rem;font-size:0.78rem;color:var(--text3);text-align:center;">No other users yet.<br>Invite friends to join!</div>';
+    return;
+  }
+  list.innerHTML = users.map(u => {
+    const color = getColor(u.name);
+    const status = u.online ? 'online' : 'offline';
+    return `
+    <div class="user-item ${currentChat?.uid === u.uid ? 'active' : ''}" onclick="openChat(${JSON.stringify(u).replace(/"/g,'&quot;')})">
+      <div class="avatar" style="background:${color};color:white">
+        ${getInitials(u.name)}
+        <div class="avatar-status status-${status}"></div>
+      </div>
+      <div class="user-info">
+        <div class="user-name">${escHtml(u.name)}</div>
+        <div class="user-preview">${u.online ? '● Online' : 'Offline'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function searchUsers() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  renderUserList(q ? allUsers.filter(u => u.name.toLowerCase().includes(q)) : allUsers);
+}
+
+// ── Open Chat ─────────────────────────────────────────────
+function openChat(user) {
+  currentChat = user;
+  renderUserList(allUsers); // refresh active state
+
+  const chatId = makeChatId(currentUser.uid, user.uid);
+  if (chatUnsubscribe) chatUnsubscribe();
+
+  const color = getColor(user.name);
+  const status = user.online ? '<span style="color:var(--green)">● Online</span>' : '<span style="color:var(--text3)">Offline</span>';
+
+  document.getElementById('chatArea').innerHTML = `
+    <div class="chat-header">
+      <div class="avatar" style="background:${color};color:white;width:38px;height:38px;font-size:0.9rem;">${getInitials(user.name)}</div>
+      <div class="chat-header-info">
+        <div class="chat-header-name">${escHtml(user.name)}</div>
+        <div class="chat-header-status">${status}</div>
+      </div>
+      <div class="chat-header-actions">
+        <button class="call-btn" onclick="startCall('voice')">🎙 Voice</button>
+        <button class="call-btn video" onclick="startCall('video')">📹 Video</button>
+      </div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <div class="input-row">
+        <textarea class="msg-textarea" id="msgInput" placeholder="Message ${escHtml(user.name)}…" rows="1"
+          oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <div class="input-actions">
+          <label class="btn-icon" title="Attach file" style="cursor:pointer">
+            📎<input type="file" style="display:none" onchange="sendFile(event)">
+          </label>
+          <button class="send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
+        </div>
+      </div>
+    </div>`;
+
+  // Listen to messages
+  const msgsRef = FB.collection(FB.db, 'chats', chatId, 'messages');
+  const q = FB.query(msgsRef, FB.orderBy('ts', 'asc'), FB.limit(100));
+  chatUnsubscribe = FB.onSnapshot(q, snap => renderMessages(snap.docs.map(d => ({id:d.id,...d.data()}))));
+
+  document.getElementById('msgInput').focus();
+}
+
+// ── Render Messages ───────────────────────────────────────
+function renderMessages(msgs) {
+  const el = document.getElementById('messages');
+  if (!el) return;
+  if (!msgs.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:0.78rem;margin-top:2rem;">No messages yet. Say hello! 👋</div>';
+    return;
+  }
+
+  let html = '';
+  let lastDay = '';
+  let lastSender = '';
+
+  msgs.forEach((msg, i) => {
+    const mine = msg.uid === currentUser.uid;
+    const ts = msg.ts?.toDate ? msg.ts.toDate() : new Date();
+    const day = ts.toLocaleDateString();
+    const time = ts.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    const nextMsg = msgs[i+1];
+    const isLast = !nextMsg || nextMsg.uid !== msg.uid;
+
+    if (day !== lastDay) {
+      html += `<div class="msg-day-divider">${day === new Date().toLocaleDateString() ? 'Today' : day}</div>`;
+      lastDay = day;
+      lastSender = '';
+    }
+
+    if (lastSender !== msg.uid) {
+      if (!mine) html += `<div class="msg-sender-name">${escHtml(msg.senderName || '')}</div>`;
+      lastSender = msg.uid;
+    }
+
+    let content = '';
+    if (msg.type === 'image') {
+      content = `<img class="img-msg" src="${msg.url}" onclick="window.open('${msg.url}','_blank')">`;
+    } else if (msg.type === 'file') {
+      content = `<a class="file-msg" href="${msg.url}" target="_blank" download>
+        <span class="file-icon">📄</span>
+        <div><div class="file-name">${escHtml(msg.fileName)}</div><div class="file-size">${msg.fileSize}</div></div>
+        <span>⬇</span>
+      </a>`;
+    } else {
+      content = escHtml(msg.text || '').replace(/\n/g,'<br>');
+    }
+
+    html += `
+      <div class="msg-group ${mine ? 'mine' : 'theirs'}">
+        <div class="msg-bubble">${content}</div>
+        ${isLast ? `<div class="msg-time">${time}</div>` : ''}
+      </div>`;
+  });
+
+  el.innerHTML = html;
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── Send Message ──────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input?.value.trim();
+  if (!text || !currentChat) return;
+  input.value = ''; autoResize(input);
+
+  const chatId = makeChatId(currentUser.uid, currentChat.uid);
+  await FB.addDoc(FB.collection(FB.db, 'chats', chatId, 'messages'), {
+    text, uid: currentUser.uid,
+    senderName: currentUser.displayName || currentUser.email.split('@')[0],
+    type: 'text', ts: FB.serverTimestamp()
+  });
+}
+
+async function sendFile(event) {
+  const file = event.target.files[0];
+  if (!file || !currentChat) return;
+  if (file.size > 10 * 1024 * 1024) { showToast('File too large (max 10MB)'); return; }
+
+  showToast('Uploading…');
+  const chatId = makeChatId(currentUser.uid, currentChat.uid);
+  const storageRef = FB.ref(FB.storage, `files/${chatId}/${Date.now()}_${file.name}`);
+  await FB.uploadBytes(storageRef, file);
+  const url = await FB.getDownloadURL(storageRef);
+
+  const isImage = file.type.startsWith('image/');
+  const sizeStr = file.size < 1024*1024 ? `${(file.size/1024).toFixed(1)} KB` : `${(file.size/1024/1024).toFixed(1)} MB`;
+
+  await FB.addDoc(FB.collection(FB.db, 'chats', chatId, 'messages'), {
+    uid: currentUser.uid,
+    senderName: currentUser.displayName || currentUser.email.split('@')[0],
+    type: isImage ? 'image' : 'file',
+    url, fileName: file.name, fileSize: sizeStr,
+    ts: FB.serverTimestamp()
+  });
+  showToast('File sent!');
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ── WebRTC Calling ────────────────────────────────────────
+const ICE_SERVERS = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+
+async function startCall(type) {
+  if (!currentChat) return;
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia(
+      type === 'video' ? { video: true, audio: true } : { audio: true }
+    );
+  } catch(e) {
+    showToast('Could not access ' + (type==='video'?'camera/':'') + 'microphone'); return;
+  }
+
+  peerConnection = new RTCPeerConnection(ICE_SERVERS);
+  localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+
+  const chatId = makeChatId(currentUser.uid, currentChat.uid);
+  callDoc = FB.doc(FB.db, 'calls', chatId);
+
+  // Store ICE candidates
+  const callerCandidates = FB.collection(FB.db, 'calls', chatId, 'callerCandidates');
+  peerConnection.onicecandidate = e => { if (e.candidate) FB.addDoc(callerCandidates, e.candidate.toJSON()); };
+
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+
+  await FB.setDoc(callDoc, {
+    offer: { type: offer.type, sdp: offer.sdp },
+    callerUid: currentUser.uid,
+    callerName: currentUser.displayName || currentUser.email.split('@')[0],
+    calleeUid: currentChat.uid,
+    callType: type,
+    status: 'ringing',
+    ts: FB.serverTimestamp()
+  });
+
+  showCallModal({ type, name: currentChat.name, role: 'caller', callType: type });
+
+  // Listen for answer
+  FB.onSnapshot(callDoc, async snap => {
+    const data = snap.data();
+    if (!data) return;
+    if (data.answer && peerConnection.signalingState !== 'stable' && !peerConnection.currentRemoteDescription) {
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+      startCallTimer();
+    }
+    if (data.status === 'declined' || data.status === 'ended') endCall(false);
+  });
+
+  // Listen for callee ICE candidates
+  FB.onSnapshot(FB.collection(FB.db, 'calls', chatId, 'calleeCandidates'), snap => {
+    snap.docChanges().forEach(change => {
+      if (change.type === 'added') peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+    });
+  });
+
+  // Handle remote stream
+  peerConnection.ontrack = e => {
+    const remoteVideo = document.getElementById('remoteVideo');
+    if (remoteVideo) remoteVideo.srcObject = e.streams[0];
+  };
+}
+
+function listenForCalls() {
+  const q = FB.query(FB.collection(FB.db, 'calls'), FB.where('calleeUid','==',currentUser.uid), FB.where('status','==','ringing'));
+  FB.onSnapshot(q, snap => {
+    snap.docChanges().forEach(change => {
+      if (change.type === 'added') {
+        const data = change.doc.data();
+        pendingCall = { id: change.doc.id, ...data };
+        showIncomingCall(data);
+      }
+    });
+  });
+}
+
+function showIncomingCall(data) {
+  const color = getColor(data.callerName);
+  const av = document.getElementById('incomingAvatar');
+  av.textContent = getInitials(data.callerName);
+  av.style.background = color; av.style.color = 'white';
+  document.getElementById('incomingName').textContent = data.callerName;
+  document.getElementById('incomingType').textContent = data.callType === 'video' ? '📹 Incoming video call' : '🎙 Incoming voice call';
+  document.getElementById('incomingBanner').classList.add('show');
+}
+
+async function acceptCall() {
+  document.getElementById('incomingBanner').classList.remove('show');
+  if (!pendingCall) return;
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia(
+      pendingCall.callType === 'video' ? { video: true, audio: true } : { audio: true }
+    );
+  } catch(e) { showToast('Could not access microphone'); return; }
+
+  peerConnection = new RTCPeerConnection(ICE_SERVERS);
+  localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+
+  const chatId = pendingCall.id;
+  callDoc = FB.doc(FB.db, 'calls', chatId);
+
+  const calleeCandidates = FB.collection(FB.db, 'calls', chatId, 'calleeCandidates');
+  peerConnection.onicecandidate = e => { if (e.candidate) FB.addDoc(calleeCandidates, e.candidate.toJSON()); };
+
+  peerConnection.ontrack = e => {
+    const remoteVideo = document.getElementById('remoteVideo');
+    if (remoteVideo) remoteVideo.srcObject = e.streams[0];
+  };
+
+  const callData = (await FB.getDoc(callDoc)).data();
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
+
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  await FB.updateDoc(callDoc, { answer: { type: answer.type, sdp: answer.sdp }, status: 'active' });
+
+  FB.onSnapshot(FB.collection(FB.db, 'calls', chatId, 'callerCandidates'), snap => {
+    snap.docChanges().forEach(change => {
+      if (change.type === 'added') peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+    });
+  });
+
+  showCallModal({ type: pendingCall.callType, name: pendingCall.callerName, role: 'callee', callType: pendingCall.callType });
+  startCallTimer();
+  pendingCall = null;
+}
+
+async function declineCall() {
+  document.getElementById('incomingBanner').classList.remove('show');
+  if (!pendingCall) return;
+  const chatId = pendingCall.id;
+  await FB.updateDoc(FB.doc(FB.db, 'calls', chatId), { status: 'declined' });
+  pendingCall = null;
+}
+
+function showCallModal({ type, name, role, callType }) {
+  const color = getColor(name);
+  const isVideo = callType === 'video';
+  document.getElementById('callModal').innerHTML = `
+    ${isVideo ? `
+    <div class="video-grid">
+      <div class="video-wrap"><video id="localVideo" autoplay muted playsinline></video><div class="video-label">You</div></div>
+      <div class="video-wrap" style="background:#0a0a0a;display:flex;align-items:center;justify-content:center;">
+        <video id="remoteVideo" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+        <div class="video-label">${escHtml(name)}</div>
+      </div>
+    </div>` : `
+    <div class="call-avatar-lg" style="background:${color};color:white">${getInitials(name)}</div>`}
+    <div class="call-name">${escHtml(name)}</div>
+    <div class="call-status" id="callStatus">${role==='caller' ? 'Calling…' : 'Connected'}</div>
+    <div class="call-timer" id="callTimer" style="display:none"></div>
+    <br>
+    <div class="call-actions">
+      <button class="call-action-btn mute" id="muteBtn" onclick="toggleMute()" title="Mute">🎙</button>
+      <button class="call-action-btn end" onclick="endCall(true)" title="End call">📵</button>
+    </div>`;
+
+  document.getElementById('callOverlay').classList.add('show');
+
+  if (isVideo && localStream) {
+    const lv = document.getElementById('localVideo');
+    if (lv) lv.srcObject = localStream;
+  }
+}
+
+function startCallTimer() {
+  callSeconds = 0;
+  const status = document.getElementById('callStatus');
+  const timer = document.getElementById('callTimer');
+  if (status) status.textContent = 'Connected';
+  if (timer) timer.style.display = '';
+  callTimer = setInterval(() => {
+    callSeconds++;
+    const m = String(Math.floor(callSeconds/60)).padStart(2,'0');
+    const s = String(callSeconds%60).padStart(2,'0');
+    const el = document.getElementById('callTimer');
+    if (el) el.textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  const btn = document.getElementById('muteBtn');
+  if (btn) { btn.textContent = isMuted ? '🔇' : '🎙'; btn.className = `call-action-btn ${isMuted ? 'muted' : 'mute'}`; }
+}
+
+async function endCall(notify = true) {
+  clearInterval(callTimer); callSeconds = 0; isMuted = false;
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+  if (notify && callDoc) {
+    try { await FB.updateDoc(callDoc, { status: 'ended' }); } catch(e) {}
+  }
+  callDoc = null;
+  document.getElementById('callOverlay').classList.remove('show');
+}
+
+// ── Helpers ───────────────────────────────────────────────
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
